@@ -1,0 +1,69 @@
+"""Keep the data current: once a minute, and right away after a push."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_TOKEN, CONF_URL
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .client import FetchError, fetch
+from .const import CONF_FINGERPRINT, DOMAIN, LOGGER, PUSH_COOLDOWN, UPDATE_INTERVAL
+from .model import Snapshot
+
+type HomelabConfigEntry = ConfigEntry[HomelabCoordinator]
+
+
+class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
+    """Fetches the file for one config entry."""
+
+    config_entry: HomelabConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: HomelabConfigEntry) -> None:
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=UPDATE_INTERVAL,
+            request_refresh_debouncer=Debouncer(
+                hass, LOGGER, cooldown=PUSH_COOLDOWN, immediate=True, background=True
+            ),
+        )
+        self.connection = "ok"  # or the code of the last FetchError
+        self.last_push: datetime | None = None
+
+    async def _async_update_data(self) -> Snapshot:
+        data = self.config_entry.data
+        try:
+            snapshot = await fetch(
+                async_get_clientsession(self.hass),
+                url=data[CONF_URL],
+                fingerprint=data.get(CONF_FINGERPRINT),
+                token=data[CONF_TOKEN],
+                now=dt_util.utcnow(),
+            )
+        except FetchError as err:
+            changed = err.code != self.connection
+            self.connection = err.code
+            # Home Assistant tells listeners about the first failure only. The
+            # connection sensor must not get stuck on an outdated reason.
+            if changed and not self.last_update_success:
+                self.async_update_listeners()
+            raise UpdateFailed(str(err)) from err
+        self.connection = "ok"
+        return snapshot
+
+    @callback
+    def handle_push(self) -> None:
+        """Fetch soon, without making the sender wait for it."""
+        self.last_push = dt_util.utcnow()
+        self.async_update_listeners()
+        self.config_entry.async_create_background_task(
+            self.hass, self.async_request_refresh(), f"{DOMAIN} push"
+        )
