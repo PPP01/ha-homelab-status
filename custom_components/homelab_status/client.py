@@ -16,15 +16,19 @@ from aiohttp import (
 from .model import FormatError, Snapshot, StaleError, check_fresh, parse
 
 TIMEOUT = 10
+# The setup dialog and the connection sensor translate these, so every code needs
+# a text in both places.
+CODES = (
+    "cannot_connect",
+    "wrong_certificate",
+    "invalid_auth",
+    "invalid_data",
+    "stale",
+)
 
 
 class FetchError(Exception):
-    """A fetch that led to no usable data.
-
-    `code` is one of cannot_connect, wrong_certificate, invalid_auth,
-    invalid_data and stale. The setup dialog and the connection sensor
-    translate it, so every code needs a text in both places.
-    """
+    """A fetch that led to no usable data. `code` is one of CODES."""
 
     def __init__(self, code: str, text: str) -> None:
         super().__init__(text)

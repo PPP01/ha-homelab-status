@@ -12,6 +12,7 @@ from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .catalog import Key
 from .client import FetchError, fetch
 from .const import CONF_FINGERPRINT, DOMAIN, LOGGER, PUSH_COOLDOWN, UPDATE_INTERVAL
 from .model import Snapshot
@@ -37,6 +38,8 @@ class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
         )
         self.connection = "ok"  # or the code of the last FetchError
         self.last_push: datetime | None = None
+        self.known: set[Key] = set()  # everything that has an entity object
+        self.hub_id = ""  # device ID, set before the platforms start
 
     async def _async_update_data(self) -> Snapshot:
         data = self.config_entry.data

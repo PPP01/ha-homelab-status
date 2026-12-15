@@ -47,5 +47,99 @@
       "already_configured": "This address is already set up.",
       "reconfigure_successful": "The connection was changed."
     }
+  },
+  "entity": {
+    "sensor": {
+      "health": {
+        "name": "Health",
+        "state": {
+          "green": "Green",
+          "yellow": "Yellow",
+          "red": "Red"
+        }
+      },
+      "reason": {
+        "name": "Reason"
+      },
+      "cpu": {
+        "name": "CPU"
+      },
+      "memory": {
+        "name": "Memory"
+      },
+      "disk": {
+        "name": "Disk"
+      },
+      "storage": {
+        "name": "Storage"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "boot": {
+        "name": "Last boot"
+      },
+      "backup_time": {
+        "name": "Last backup"
+      },
+      "updates": {
+        "name": "Updates"
+      },
+      "image_updates": {
+        "name": "Image updates"
+      },
+      "mounts": {
+        "name": "Mounts"
+      },
+      "alerts": {
+        "name": "Alerts"
+      },
+      "evaluated": {
+        "name": "Last evaluation"
+      },
+      "connection": {
+        "name": "Connection",
+        "state": {
+          "ok": "OK",
+          "cannot_connect": "Cannot connect",
+          "wrong_certificate": "Wrong certificate",
+          "invalid_auth": "Token refused",
+          "invalid_data": "Invalid file",
+          "stale": "Outdated file"
+        }
+      },
+      "last_push": {
+        "name": "Last push"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "reboot_required": {
+        "name": "Reboot required"
+      },
+      "undervoltage": {
+        "name": "Undervoltage"
+      },
+      "backup": {
+        "name": "Backup"
+      },
+      "disks": {
+        "name": "Disk health"
+      },
+      "container": {
+        "name": "Container {name}"
+      },
+      "guest": {
+        "name": "Guest {name}"
+      },
+      "service": {
+        "name": "Service {name}"
+      },
+      "complete": {
+        "name": "Evaluation complete"
+      }
+    }
   }
 }

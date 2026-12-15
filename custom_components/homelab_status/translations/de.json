@@ -47,5 +47,99 @@
       "already_configured": "Diese Adresse ist schon eingerichtet.",
       "reconfigure_successful": "Die Verbindung wurde geändert."
     }
+  },
+  "entity": {
+    "sensor": {
+      "health": {
+        "name": "Zustand",
+        "state": {
+          "green": "Grün",
+          "yellow": "Gelb",
+          "red": "Rot"
+        }
+      },
+      "reason": {
+        "name": "Grund"
+      },
+      "cpu": {
+        "name": "CPU"
+      },
+      "memory": {
+        "name": "Arbeitsspeicher"
+      },
+      "disk": {
+        "name": "Festplatte"
+      },
+      "storage": {
+        "name": "Speicher"
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "boot": {
+        "name": "Letzter Start"
+      },
+      "backup_time": {
+        "name": "Letzte Sicherung"
+      },
+      "updates": {
+        "name": "Updates"
+      },
+      "image_updates": {
+        "name": "Image-Updates"
+      },
+      "mounts": {
+        "name": "Freigaben"
+      },
+      "alerts": {
+        "name": "Alarme"
+      },
+      "evaluated": {
+        "name": "Letzte Auswertung"
+      },
+      "connection": {
+        "name": "Verbindung",
+        "state": {
+          "ok": "OK",
+          "cannot_connect": "Keine Verbindung",
+          "wrong_certificate": "Falsches Zertifikat",
+          "invalid_auth": "Token abgelehnt",
+          "invalid_data": "Ungültige Datei",
+          "stale": "Veraltete Datei"
+        }
+      },
+      "last_push": {
+        "name": "Letzter Anstoß"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "reboot_required": {
+        "name": "Neustart nötig"
+      },
+      "undervoltage": {
+        "name": "Unterspannung"
+      },
+      "backup": {
+        "name": "Sicherung"
+      },
+      "disks": {
+        "name": "Festplattenzustand"
+      },
+      "container": {
+        "name": "Container {name}"
+      },
+      "guest": {
+        "name": "Gast {name}"
+      },
+      "service": {
+        "name": "Dienst {name}"
+      },
+      "complete": {
+        "name": "Auswertung vollständig"
+      }
+    }
   }
 }
