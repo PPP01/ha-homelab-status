@@ -1,0 +1,24 @@
+# A throwaway Home Assistant next to a server that delivers the example file.
+# See README.md in this folder.
+name: homelab-status-test
+
+services:
+  homeassistant:
+    # The newest release: the test package lags behind it.
+    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.12.2}
+    container_name: homelab-status-test
+    ports:
+      - "127.0.0.1:8125:8123"
+    volumes:
+      # Outside this repository on purpose, it holds access tokens.
+      - ${HA_TEST_CONFIG:?set HA_TEST_CONFIG to an empty folder outside this repository}:/config
+      - ../custom_components/homelab_status:/config/custom_components/homelab_status:ro
+
+  status:
+    # The same image, because it already has Python and everything else.
+    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.12.2}
+    container_name: homelab-status-example
+    entrypoint: ["python3", "-u", "/serve_example.py", "/example.json"]
+    volumes:
+      - ./serve_example.py:/serve_example.py:ro
+      - ../tests/fixtures/example.json:/example.json:ro

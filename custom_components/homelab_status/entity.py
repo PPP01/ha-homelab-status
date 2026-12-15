@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping, Set
 from typing import Any
 
 from homeassistant.core import callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -40,7 +40,10 @@ class HubEntity(HomelabEntity):
     ) -> None:
         super().__init__(coordinator, Key(HUB, kind))
         self.entity_id = f"{platform}.{DOMAIN}_{kind}"
-        self._attr_device_info = hub_device(coordinator)
+        # The device itself is created in __init__.py.
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.config_entry.entry_id)}
+        )
 
 
 class ServerEntity(HomelabEntity):
@@ -80,16 +83,6 @@ class FieldEntity(ServerEntity):
     def value(self) -> Any:
         """The value from the file."""
         return self.server.get(FIELDS[self.key.kind])
-
-
-def hub_device(coordinator: HomelabCoordinator) -> DeviceInfo:
-    """The device for the evaluation as a whole."""
-    entry = coordinator.config_entry
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=entry.title,
-        entry_type=DeviceEntryType.SERVICE,
-    )
 
 
 def add_as_they_appear(

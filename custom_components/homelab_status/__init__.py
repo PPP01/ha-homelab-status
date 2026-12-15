@@ -15,7 +15,7 @@ from .catalog import Key
 from .cleanup import MissingTracker
 from .const import DOMAIN
 from .coordinator import HomelabConfigEntry, HomelabCoordinator
-from .entity import HUB, hub_device
+from .entity import HUB
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -26,11 +26,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomelabConfigEntry) -> b
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     # The servers refer to this device, so it has to exist before them.
-    coordinator.hub_id = (
-        dr.async_get(hass)
-        .async_get_or_create(config_entry_id=entry.entry_id, **hub_device(coordinator))
-        .id
+    hub = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=entry.title,
+        entry_type=dr.DeviceEntryType.SERVICE,
     )
+    coordinator.hub_id = hub.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _clean_up_regularly(hass, entry)
     _listen_for_push(hass, entry)
