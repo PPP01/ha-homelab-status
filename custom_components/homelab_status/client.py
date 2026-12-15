@@ -6,6 +6,7 @@ from asyncio import timeout
 from datetime import datetime
 
 from aiohttp import (
+    ClientConnectorError,
     ClientError,
     ClientSession,
     ClientSSLError,
@@ -90,5 +91,11 @@ async def _read(
         ) from err
     except TimeoutError as err:
         raise FetchError("cannot_connect", f"no answer within {TIMEOUT} s") from err
+    except ClientConnectorError as err:
+        # The text of the exception itself contains Python internals.
+        reason = err.os_error.strerror or err.os_error
+        raise FetchError(
+            "cannot_connect", f"no connection to {err.host}:{err.port}: {reason}"
+        ) from err
     except ClientError as err:
         raise FetchError("cannot_connect", f"no connection: {err}") from err

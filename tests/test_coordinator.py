@@ -138,6 +138,25 @@ async def test_connection_reason_changes_while_failing(
     assert coordinator.connection == calls[-1] == "invalid_auth"
 
 
+async def test_new_reason_is_logged(hass, server, listening, freezer, caplog):
+    """The sensor only has the code; the place in the file is in the log."""
+    await listening()
+    server.status = 503
+    await pass_time(hass, freezer, 61)
+    server.status = 200
+    server.servers = {"host_a": {"cpu": "13"}}
+    for _ in range(3):
+        await pass_time(hass, freezer, 61)
+    errors = [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelname == "ERROR" and "homelab_status" in r.name
+    ]
+    assert len(errors) == 2
+    assert "503" in errors[0]
+    assert "servers.host_a.cpu" in errors[1]
+
+
 async def test_no_secret_in_log(hass, server, http, listening, freezer, caplog):
     await listening()
     await http.post(WEBHOOK)

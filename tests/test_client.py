@@ -75,7 +75,12 @@ async def test_redirect_not_followed(hass, server):
 async def test_refused(hass, server):
     url = server.url
     await server.close()
-    assert (await fails(hass, server, url=url)).code == "cannot_connect"
+    error = await fails(hass, server, url=url)
+    assert error.code == "cannot_connect"
+    # This text is shown in the setup dialog.
+    port = url.split(":")[2].split("/")[0]
+    assert f"127.0.0.1:{port}" in str(error)
+    assert "object at" not in str(error)
 
 
 async def test_timeout(hass, server, monkeypatch):

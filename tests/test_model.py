@@ -146,3 +146,17 @@ def test_fresh(seconds):
 def test_not_fresh(seconds):
     with pytest.raises(StaleError):
         check_fresh(parse(document()), NOW + timedelta(seconds=seconds))
+
+
+@pytest.mark.parametrize("number", [b"1e999", b"-1e999", b"1" + b"0" * 400])
+def test_number_too_large_for_a_float(number):
+    """Valid JSON, but Home Assistant cannot show it and would keep the old value."""
+    raw = document({"cpu": 1}).replace(b'"cpu": 1', b'"cpu": ' + number)
+    assert number in raw
+    with pytest.raises(FormatError, match=r"servers\.host_a\.cpu"):
+        parse(raw)
+
+
+def test_nested_too_deep():
+    with pytest.raises(FormatError):
+        parse(b"[" * 200_000)

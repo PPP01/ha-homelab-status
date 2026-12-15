@@ -12,7 +12,7 @@ The integration makes no judgements of its own. What counts as red, and why, is 
 ## What you need
 
 - Home Assistant 2026.10 or newer
-- Something that writes the file at least every three minutes — see [the format](docs/format.md) and the [example script](examples/producer.sh)
+- Something that writes the file once a minute — see [the format](docs/format.md) and the [example script](examples/producer.sh)
 - A web server that delivers it over HTTPS and checks a token — see the [nginx example](examples/nginx.conf)
 
 ## Installation

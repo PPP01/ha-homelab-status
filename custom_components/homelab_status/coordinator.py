@@ -54,9 +54,10 @@ class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
         except FetchError as err:
             changed = err.code != self.connection
             self.connection = err.code
-            # Home Assistant tells listeners about the first failure only. The
-            # connection sensor must not get stuck on an outdated reason.
+            # Home Assistant logs the first failure only, and tells listeners about
+            # no other. A new reason has to show up in both places.
             if changed and not self.last_update_success:
+                LOGGER.error("Error fetching %s data: %s", self.name, err)
                 self.async_update_listeners()
             raise UpdateFailed(str(err)) from err
         self.connection = "ok"

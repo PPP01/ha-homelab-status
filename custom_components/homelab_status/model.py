@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -71,6 +72,9 @@ def _number(value: Any, path: str) -> int | float:
     # bool is an int in Python
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise FormatError(f"{path}: expected a number")
+    # 1e999 is valid JSON and becomes infinity.
+    if not abs(value) <= sys.float_info.max:
+        raise FormatError(f"{path}: the number is too large")
     return value
 
 
@@ -207,7 +211,7 @@ def parse(raw: bytes) -> Snapshot:
     """Check the whole file. Raises FormatError, never returns half of it."""
     try:
         data = json.loads(raw, parse_constant=_no_constant)
-    except ValueError as err:
+    except (ValueError, RecursionError) as err:
         raise FormatError(f"not valid JSON: {err}") from err
     if not isinstance(data, dict):
         raise FormatError("expected a JSON object")
