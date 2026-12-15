@@ -24,6 +24,8 @@ include_external_packages = true
 name = "The core stays free of Home Assistant"
 type = "forbidden"
 source_modules = [
+    "custom_components.homelab_status.catalog",
+    "custom_components.homelab_status.cleanup",
     "custom_components.homelab_status.model",
 ]
 forbidden_modules = ["homeassistant"]
