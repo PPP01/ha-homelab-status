@@ -1,0 +1,29 @@
+# Tool configuration only. HACS copies custom_components/homelab_status/ and
+# nothing else, so there is deliberately no [project] table here.
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "C901"]
+
+[tool.importlinter]
+# Not custom_components.homelab_status: the parent is a package here, and then
+# only the top level is accepted.
+root_package = "custom_components"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+# Transitive imports count: these modules decide what is shown and must stay
+# testable without Home Assistant.
+name = "The core stays free of Home Assistant"
+type = "forbidden"
+source_modules = [
+    "custom_components.homelab_status.model",
+]
+forbidden_modules = ["homeassistant"]

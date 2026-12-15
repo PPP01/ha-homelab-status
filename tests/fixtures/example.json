@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "time": "2026-12-15T17:33:00Z",
+  "complete": true,
+  "alerts": [
+    {"name": "ContainerDown", "server": "docker_a", "severity": "critical", "text": "Container wiki on docker-a is not running", "since": "2026-12-15T17:20:00Z"}
+  ],
+  "servers": {
+    "docker_a": {
+      "name": "Docker A",
+      "health": "red",
+      "reason": "wiki: alert ContainerDown is active (critical)",
+      "findings": ["wiki: alert ContainerDown is active (critical)", "radio: 4 restarts", "Reboot pending"],
+      "muted": ["/mnt/movies: check takes up to 2.5 s"],
+      "online": true,
+      "cpu": 2, "memory": 36, "disk": 58, "disk_path": "/",
+      "boot": "2026-12-08T11:25:00Z", "updates": 4, "reboot_required": true,
+      "containers": {
+        "media": {"running": true, "healthy": null, "image_update": true, "expected_off": false},
+        "radio": {"running": true, "healthy": true, "image_update": false, "expected_off": false},
+        "wiki": {"running": false, "healthy": null, "image_update": true, "expected_off": false},
+        "pdf": {"running": false, "healthy": null, "image_update": null, "expected_off": true}
+      },
+      "image_updates": 2,
+      "mounts_ok": 1, "mounts_total": 2, "mounts_missing": ["/mnt/series"],
+      "services": {"Media": true, "Wiki": false}
+    },
+    "host_a": {
+      "name": "Host A",
+      "health": "green",
+      "reason": null,
+      "findings": [],
+      "muted": [],
+      "online": true,
+      "cpu": 13, "memory": 41, "disk": 14, "disk_path": "/",
+      "boot": "2026-11-02T07:10:00Z", "updates": 26, "reboot_required": false,
+      "guests": {
+        "101": {"name": "docker-a", "running": true, "expected_off": false},
+        "107": {"name": "test", "running": false, "expected_off": true}
+      },
+      "backup_ok": true, "backup_time": "2026-12-15T02:04:00Z",
+      "storage": 31, "storage_name": "local",
+      "disks_ok": true,
+      "temperature": 63
+    },
+    "pi_a": {
+      "name": "Pi A",
+      "health": null,
+      "reason": "not reachable",
+      "findings": [],
+      "muted": [],
+      "online": false,
+      "cpu": null, "memory": null, "disk": null, "disk_path": null,
+      "boot": null, "updates": null, "reboot_required": null,
+      "temperature": null,
+      "containers": null,
+      "undervoltage": null,
+      "services": null
+    },
+    "nas_a": {
+      "name": "NAS A",
+      "health": "green",
+      "reason": null,
+      "findings": [],
+      "muted": [],
+      "online": true
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "homelab_status",
+  "name": "Homelab Status",
+  "codeowners": ["@PPP01"],
+  "config_flow": true,
+  "dependencies": ["webhook"],
+  "documentation": "https://github.com/PPP01/ha-homelab-status",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/PPP01/ha-homelab-status/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,148 @@
+"""The file is checked completely before anything is shown."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from custom_components.homelab_status.model import (
+    FormatError,
+    StaleError,
+    check_fresh,
+    parse,
+)
+
+NOW = datetime(2026, 12, 15, 17, 33, tzinfo=UTC)
+
+
+def document(server: dict | None = None, **top) -> bytes:
+    """A minimal valid file with one server, `host_a`."""
+    data = {
+        "version": 1,
+        "time": "2026-12-15T17:33:00Z",
+        "complete": True,
+        "alerts": [],
+        "servers": {"host_a": {"name": "Host A", **(server or {})}},
+    }
+    data.update(top)
+    return json.dumps(data).encode()
+
+
+def test_example(example):
+    snapshot = parse(example)
+    assert snapshot.time == NOW
+    assert snapshot.complete is True
+    assert [alert.name for alert in snapshot.alerts] == ["ContainerDown"]
+    assert snapshot.alerts[0].since == datetime(2026, 12, 15, 17, 20, tzinfo=UTC)
+    assert list(snapshot.servers) == ["docker_a", "host_a", "pi_a", "nas_a"]
+    host = snapshot.servers["host_a"]
+    assert host["cpu"] == 13
+    assert host["boot"] == datetime(2026, 11, 2, 7, 10, tzinfo=UTC)
+    assert "containers" not in snapshot.servers["nas_a"]
+    assert snapshot.servers["pi_a"]["containers"] is None
+
+
+def test_only_name_required():
+    assert parse(document()).servers["host_a"] == {"name": "Host A"}
+
+
+def test_alerts_can_be_unknown():
+    assert parse(document(alerts=None)).alerts is None
+
+
+def test_alert_without_server_or_severity():
+    alert = {"name": "A", "text": "t", "since": "2026-12-15T17:00:00+01:00"}
+    parsed = parse(document(alerts=[alert])).alerts[0]
+    assert (parsed.server, parsed.severity) == (None, None)
+
+
+def test_unknown_fields_ignored():
+    snapshot = parse(
+        document({"foo": 1, "containers": {"web": {"running": True, "foo": 1}}}, foo=1)
+    )
+    assert "foo" not in snapshot.servers["host_a"]
+    assert snapshot.servers["host_a"]["containers"]["web"] == {
+        "running": True,
+        "healthy": None,
+        "image_update": None,
+        "expected_off": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("server", "path"),
+    [
+        ({"cpu": "13"}, "servers.host_a.cpu"),
+        ({"cpu": True}, "servers.host_a.cpu"),
+        ({"online": 1}, "servers.host_a.online"),
+        ({"reason": 1}, "servers.host_a.reason"),
+        ({"findings": "x"}, "servers.host_a.findings"),
+        ({"findings": [1]}, "servers.host_a.findings"),
+        ({"containers": []}, "servers.host_a.containers"),
+        ({"containers": {"web": None}}, "servers.host_a.containers.web"),
+        (
+            {"containers": {"web": {"running": 1}}},
+            "servers.host_a.containers.web.running",
+        ),
+        ({"guests": {"101": {"running": True}}}, "servers.host_a.guests.101.name"),
+        ({"services": {"Web": "up"}}, "servers.host_a.services.Web"),
+        ({"boot": "yesterday"}, "servers.host_a.boot"),
+        ({"boot": "2026-12-15T17:33:00"}, "servers.host_a.boot"),  # no time zone
+        ({"name": None}, "servers.host_a.name"),
+    ],
+)
+def test_wrong_type_names_path(server, path):
+    with pytest.raises(FormatError) as err:
+        parse(document(server))
+    assert str(err.value).startswith(f"{path}:")
+
+
+@pytest.mark.parametrize("field", ["version", "time", "complete", "alerts", "servers"])
+def test_top_level_required(field):
+    data = json.loads(document())
+    del data[field]
+    with pytest.raises(FormatError, match=field):
+        parse(json.dumps(data).encode())
+
+
+@pytest.mark.parametrize("raw", [b"<html>", b"[]", b"", b"\xff\xfe\x00", b"null"])
+def test_not_the_file(raw):
+    with pytest.raises(FormatError):
+        parse(raw)
+
+
+def test_number_must_be_finite():
+    with pytest.raises(FormatError):
+        parse(document().replace(b'"Host A"', b'"Host A", "cpu": NaN'))
+
+
+def test_other_version():
+    with pytest.raises(FormatError, match="version"):
+        parse(document(version=2))
+
+
+@pytest.mark.parametrize("key", ["Host-A", "a__b", "_a", "a_", "", "ä"])
+def test_bad_server_key(key):
+    with pytest.raises(FormatError, match="servers"):
+        parse(document(servers={key: {"name": "A"}}))
+
+
+@pytest.mark.parametrize("value", ["green", "yellow", "red", None])
+def test_health_values(value):
+    assert parse(document({"health": value})).servers["host_a"]["health"] == value
+
+
+def test_health_unknown_word():
+    with pytest.raises(FormatError, match=r"servers\.host_a\.health"):
+        parse(document({"health": "blue"}))
+
+
+@pytest.mark.parametrize("seconds", [0, 180, -60])
+def test_fresh(seconds):
+    check_fresh(parse(document()), NOW + timedelta(seconds=seconds))
+
+
+@pytest.mark.parametrize("seconds", [181, -61])
+def test_not_fresh(seconds):
+    with pytest.raises(StaleError):
+        check_fresh(parse(document()), NOW + timedelta(seconds=seconds))
