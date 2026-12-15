@@ -7,8 +7,8 @@ on:
   pull_request:
 
 jobs:
-  pytest:
-    name: pytest and import contract
+  check:
+    name: Lint and tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
@@ -18,15 +18,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
 
       - name: Install dependencies
         run: python3 -m pip install -r requirements_test.txt
 
-      - name: Run pytest
-        run: python3 -m pytest
-
-      - name: Lint
-        run: ruff check . && ruff format --check .
-
-      - name: Import contract
-        run: lint-imports
+      - name: Lint, import contract and tests
+        run: ./check

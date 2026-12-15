@@ -6,13 +6,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
-    DOMAIN as PLATFORM,
-)
-from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
@@ -28,12 +25,7 @@ FLAGS: dict[str, BinarySensorDeviceClass | None] = {
 }
 # The file says what is fine, Home Assistant turns on for a problem.
 INVERTED = {"backup", "disks"}
-ITEMS = {
-    "container": BinarySensorDeviceClass.RUNNING,
-    "guest": BinarySensorDeviceClass.RUNNING,
-    "service": BinarySensorDeviceClass.CONNECTIVITY,
-}
-PLATFORM_KINDS = FLAGS.keys() | INVERTED | ITEMS.keys()
+PLATFORM_KINDS = FLAGS.keys() | INVERTED | GROUPS.keys()
 
 
 async def async_setup_entry(
@@ -49,12 +41,15 @@ async def async_setup_entry(
             return FlagSensor(coordinator, key)
         if key.kind in INVERTED:
             return ProblemSensor(coordinator, key)
-        # Guests are listed by number and bring their name along.
-        item = coordinator.data.servers[key.server][GROUPS[key.kind]][key.item]
-        name = item["name"] if key.kind == "guest" else key.item
+        name = key.item
+        if key.kind == "guest":
+            # Guests are listed by number and bring their name along.
+            name = coordinator.data.servers[key.server]["guests"][key.item]["name"]
         return CLASSES[key.kind](coordinator, key, name)
 
-    async_add_entities([CompleteSensor(coordinator)])
+    async_add_entities(
+        [CompleteSensor(coordinator, Platform.BINARY_SENSOR, "complete")]
+    )
     add_as_they_appear(coordinator, PLATFORM_KINDS, create, async_add_entities)
 
 
@@ -62,9 +57,6 @@ class CompleteSensor(HubEntity, BinarySensorEntity):
     """Whether the server could ask all its sources."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: HomelabCoordinator) -> None:
-        super().__init__(coordinator, PLATFORM, "complete")
 
     @property
     def is_on(self) -> bool:
@@ -76,7 +68,7 @@ class FlagSensor(FieldEntity, BinarySensorEntity):
     """One field, as it is in the file."""
 
     def __init__(self, coordinator: HomelabCoordinator, key: Key) -> None:
-        super().__init__(coordinator, key, PLATFORM, key.kind)
+        super().__init__(coordinator, key, Platform.BINARY_SENSOR, key.kind)
         self._attr_device_class = FLAGS[key.kind]
 
     @property
@@ -91,7 +83,9 @@ class ProblemSensor(FieldEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     def __init__(self, coordinator: HomelabCoordinator, key: Key) -> None:
-        super().__init__(coordinator, key, PLATFORM, f"{key.kind}_problem")
+        super().__init__(
+            coordinator, key, Platform.BINARY_SENSOR, f"{key.kind}_problem"
+        )
 
     @property
     def is_on(self) -> bool | None:
@@ -102,25 +96,18 @@ class ProblemSensor(FieldEntity, BinarySensorEntity):
 class ItemSensor(ServerEntity, BinarySensorEntity):
     """One service, and the common part of containers and guests."""
 
-    def __init__(self, coordinator: HomelabCoordinator, key: Key, name: str) -> None:
-        super().__init__(coordinator, key, PLATFORM, f"{key.kind}_{slugify(name)}")
-        self._attr_translation_placeholders = {"name": name}
-        self._attr_device_class = ITEMS[key.kind]
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
-    @property
-    def _group(self) -> Mapping[str, Any] | None:
-        return self.server.get(GROUPS[self.key.kind], {})
+    def __init__(self, coordinator: HomelabCoordinator, key: Key, name: str) -> None:
+        super().__init__(
+            coordinator, key, Platform.BINARY_SENSOR, f"{key.kind}_{slugify(name)}"
+        )
+        self._attr_translation_placeholders = {"name": name}
 
     @property
     def item(self) -> Any:
         """The entry in the file, None if there is none."""
-        return (self._group or {}).get(self.key.item)
-
-    @property
-    def available(self) -> bool:
-        """A server that did not answer says nothing about its containers."""
-        group = self._group
-        return super().available and (group is None or self.key.item in group)
+        return (self.server.get(GROUPS[self.key.kind]) or {}).get(self.key.item)
 
     @property
     def is_on(self) -> bool | None:
@@ -128,13 +115,19 @@ class ItemSensor(ServerEntity, BinarySensorEntity):
         return self.item
 
 
-class ContainerSensor(ItemSensor):
-    """One container."""
+class RunningSensor(ItemSensor):
+    """What containers and guests have in common."""
+
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
 
     @property
     def is_on(self) -> bool | None:
         """Whether it is running."""
         return (self.item or {}).get("running")
+
+
+class ContainerSensor(RunningSensor):
+    """One container."""
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:
@@ -145,13 +138,8 @@ class ContainerSensor(ItemSensor):
         }
 
 
-class GuestSensor(ItemSensor):
+class GuestSensor(RunningSensor):
     """One virtual machine or container of a hypervisor."""
-
-    @property
-    def is_on(self) -> bool | None:
-        """Whether it is running."""
-        return (self.item or {}).get("running")
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:

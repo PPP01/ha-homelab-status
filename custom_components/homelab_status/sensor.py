@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import asdict
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import (
-    DOMAIN as PLATFORM,
-)
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
+from homeassistant.const import (
+    MAX_LENGTH_STATE_STATE,
+    PERCENTAGE,
+    EntityCategory,
+    Platform,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -25,8 +27,6 @@ from .client import CODES
 from .coordinator import HomelabConfigEntry, HomelabCoordinator
 from .entity import FieldEntity, HubEntity, add_as_they_appear
 from .model import HEALTH
-
-MAX_STATE = 255  # Home Assistant refuses longer states
 
 
 def _percent(kind: str) -> SensorEntityDescription:
@@ -89,8 +89,12 @@ async def async_setup_entry(
         return cls(coordinator, key)
 
     async_add_entities(
-        cls(coordinator)
-        for cls in (AlertsSensor, EvaluatedSensor, ConnectionSensor, LastPushSensor)
+        [
+            AlertsSensor(coordinator, Platform.SENSOR, "alerts"),
+            EvaluatedSensor(coordinator, Platform.SENSOR, "evaluated"),
+            ConnectionSensor(coordinator, Platform.SENSOR, "connection"),
+            LastPushSensor(coordinator, Platform.SENSOR, "last_push"),
+        ]
     )
     add_as_they_appear(coordinator, PLATFORM_KINDS, create, async_add_entities)
 
@@ -99,7 +103,7 @@ class ServerSensor(FieldEntity, SensorEntity):
     """One field, as it is in the file."""
 
     def __init__(self, coordinator: HomelabCoordinator, key: Key) -> None:
-        super().__init__(coordinator, key, PLATFORM, key.kind)
+        super().__init__(coordinator, key, Platform.SENSOR, key.kind)
         self.entity_description = DESCRIPTIONS[key.kind]
 
     @property
@@ -124,8 +128,8 @@ class ReasonSensor(ServerSensor):
         """Empty if there is nothing to explain, unknown if nobody knows."""
         if self.value is None:
             return None if self.server.get("health") is None else ""
-        if len(self.value) > MAX_STATE:
-            return self.value[: MAX_STATE - 1] + "…"
+        if len(self.value) > MAX_LENGTH_STATE_STATE:
+            return self.value[: MAX_LENGTH_STATE_STATE - 1] + "…"
         return self.value
 
 
@@ -133,9 +137,6 @@ class AlertsSensor(HubEntity, SensorEntity):
     """How many alerts are active, with all of them as an attribute."""
 
     _unrecorded_attributes = frozenset({"alerts"})
-
-    def __init__(self, coordinator: HomelabCoordinator) -> None:
-        super().__init__(coordinator, PLATFORM, "alerts")
 
     @property
     def native_value(self) -> int | None:
@@ -151,7 +152,7 @@ class AlertsSensor(HubEntity, SensorEntity):
             return {"alerts": None}
         return {
             "alerts": [
-                asdict(alert) | {"since": alert.since.isoformat()} for alert in alerts
+                {**alert, "since": alert["since"].isoformat()} for alert in alerts
             ]
         }
 
@@ -161,9 +162,6 @@ class EvaluatedSensor(HubEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: HomelabCoordinator) -> None:
-        super().__init__(coordinator, PLATFORM, "evaluated")
 
     @property
     def native_value(self) -> datetime:
@@ -177,9 +175,6 @@ class ConnectionSensor(HubEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_options = ["ok", *CODES]
-
-    def __init__(self, coordinator: HomelabCoordinator) -> None:
-        super().__init__(coordinator, PLATFORM, "connection")
 
     @property
     def available(self) -> bool:
@@ -197,9 +192,6 @@ class LastPushSensor(HubEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: HomelabCoordinator) -> None:
-        super().__init__(coordinator, PLATFORM, "last_push")
 
     @property
     def available(self) -> bool:

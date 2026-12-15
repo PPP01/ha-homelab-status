@@ -1,6 +1,6 @@
 """Which entities a file leads to."""
 
-from custom_components.homelab_status.catalog import Key, held, present
+from custom_components.homelab_status.catalog import Key, listed, present
 from custom_components.homelab_status.model import parse
 
 from .helpers import snapshot
@@ -58,10 +58,21 @@ def test_uid_roundtrip():
     assert Key("a", "container", "a-b").uid != Key("a", "container", "a_b").uid
 
 
-def test_held_only_while_the_group_is_null():
+def test_listed():
+    """Unknown is something else than gone."""
     web = Key("a", "container", "web")
-    assert held(web, snapshot({"a": {"containers": None}}))
-    assert not held(web, snapshot({"a": {"containers": {}}}))
-    assert not held(web, snapshot({"a": {}}))
-    assert not held(web, snapshot({}))
-    assert not held(Key("a", "cpu"), snapshot({"a": {"containers": None}}))
+    assert listed(web, snapshot({"a": {"containers": {"web": {}}}})) is True
+    assert listed(web, snapshot({"a": {"containers": None}})) is None
+    assert listed(web, snapshot({"a": {"containers": {}}})) is False
+    assert listed(web, snapshot({"a": {}})) is False
+    assert listed(web, snapshot({})) is False
+    cpu = Key("a", "cpu")
+    assert listed(cpu, snapshot({"a": {"cpu": None}})) is True
+    assert listed(cpu, snapshot({"a": {"containers": None}})) is False
+
+
+def test_listed_kind_of_an_earlier_version():
+    """The registry still has it, so it has to be possible to clean it up."""
+    there = snapshot({"a": {"cpu": 1}})
+    assert listed(Key("a", "gone"), there) is False
+    assert listed(Key("a", "gone", "x"), there) is False

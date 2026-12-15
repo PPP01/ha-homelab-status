@@ -5,16 +5,16 @@
 # Home Assistant reports "Integration not found".
 import custom_components.homelab_status  # noqa: F401, I001
 
-from pathlib import Path
-
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    load_fixture_bytes,
+)
 
 from custom_components.homelab_status.const import DOMAIN
 
-from .tls import TOKEN, StatusServer, make_certificate
-
-FIXTURES = Path(__file__).parent / "fixtures"
+from .certificate import make_certificate
+from .tls import TOKEN, WEBHOOK_ID, StatusServer
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def _custom_integrations(enable_custom_integrations):
 @pytest.fixture
 def example() -> bytes:
     """The example file from docs/format.md."""
-    return (FIXTURES / "example.json").read_bytes()
+    return load_fixture_bytes("example.json")
 
 
 @pytest.fixture(scope="session")
@@ -54,7 +54,7 @@ def entry(hass, server) -> MockConfigEntry:
             "url": server.url,
             "fingerprint": server.fingerprint,
             "token": TOKEN,
-            "webhook_id": "test-webhook-that-must-not-leak",
+            "webhook_id": WEBHOOK_ID,
         },
     )
     entry.add_to_hass(hass)

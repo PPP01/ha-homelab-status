@@ -11,18 +11,17 @@ from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.network import NoURLAvailableError
 from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
 )
-from homeassistant.util import dt as dt_util
 from yarl import URL
 
-from .client import FetchError, fetch
+from .client import FetchError
 from .const import CONF_FINGERPRINT, DOMAIN
+from .coordinator import async_fetch
 
 TITLE = "Homelab Status"
 
@@ -77,8 +76,7 @@ def _webhook_url(hass: HomeAssistant, webhook_id: str) -> str:
 class HomelabConfigFlow(ConfigFlow, domain=DOMAIN):
     """One entry per address."""
 
-    def __init__(self) -> None:
-        self._data: dict[str, Any] = {}
+    _data: dict[str, Any]
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -170,13 +168,7 @@ class HomelabConfigFlow(ConfigFlow, domain=DOMAIN):
         except ValueError:
             return data, {CONF_FINGERPRINT: "invalid_fingerprint"}, ""
         try:
-            await fetch(
-                async_get_clientsession(self.hass),
-                url=data[CONF_URL],
-                fingerprint=data[CONF_FINGERPRINT],
-                token=data[CONF_TOKEN],
-                now=dt_util.utcnow(),
-            )
+            await async_fetch(self.hass, data)
         except FetchError as err:
             return data, {"base": err.code}, str(err)
         return data, {}, ""

@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+from homeassistant.helpers.translation import recursive_flatten
 
 import custom_components.homelab_status as integration
 from custom_components.homelab_status import binary_sensor, client, sensor
@@ -13,15 +14,6 @@ from custom_components.homelab_status.model import HEALTH
 
 FOLDER = Path(integration.__file__).parent
 CODES = set(client.CODES)
-
-
-def texts(value, path="") -> dict[str, str]:
-    if isinstance(value, str):
-        return {path: value}
-    found = {}
-    for key, item in value.items():
-        found |= texts(item, f"{path}.{key}" if path else key)
-    return found
 
 
 def load(language: str) -> dict:
@@ -33,7 +25,9 @@ def placeholders(text: str) -> set[str]:
 
 
 def test_same_keys_and_placeholders():
-    english, german = texts(load("en")), texts(load("de"))
+    english, german = (
+        recursive_flatten("", load(language)) for language in ("en", "de")
+    )
     assert english.keys() == german.keys()
     assert all(english.values())
     assert all(german.values())

@@ -33,23 +33,12 @@ class StaleError(ValueError):
 
 
 @dataclass(frozen=True)
-class Alert:
-    """One active alert."""
-
-    name: str
-    server: str | None
-    severity: str | None
-    text: str
-    since: datetime
-
-
-@dataclass(frozen=True)
 class Snapshot:
     """One evaluation of all servers."""
 
     time: datetime
     complete: bool
-    alerts: tuple[Alert, ...] | None
+    alerts: tuple[Mapping[str, Any], ...] | None
     servers: Mapping[str, Mapping[str, Any]]
 
 
@@ -192,15 +181,15 @@ def _servers(value: Any) -> dict[str, dict[str, Any]]:
             raise FormatError(
                 f"servers: key {key!r} may only contain a-z, 0-9 and single underscores"
             )
-    return {key: _server(server, f"servers.{key}") for key, server in servers.items()}
+    return _items(_server)(servers, "servers")
 
 
-def _alerts(value: Any) -> tuple[Alert, ...] | None:
+def _alerts(value: Any) -> tuple[dict[str, Any], ...] | None:
     if value is None:
         return None
     if not isinstance(value, list):
         raise FormatError("alerts: expected a list or null")
-    return tuple(Alert(**_ALERT(item, f"alerts.{i}")) for i, item in enumerate(value))
+    return tuple(_ALERT(item, f"alerts.{i}") for i, item in enumerate(value))
 
 
 def _no_constant(name: str) -> None:

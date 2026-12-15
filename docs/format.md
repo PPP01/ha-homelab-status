@@ -79,7 +79,7 @@ Only `name` (text) is required. Everything else may be missing or `null`.
 | Field | Type | Entity | Meaning |
 |---|---|---|---|
 | `health` | text | `sensor.<key>_health` | `green`, `yellow` or `red`. |
-| `reason` | text | `sensor.<key>_reason` | The most important reason in one sentence. Shortened to 255 characters. |
+| `reason` | text | `sensor.<key>_reason` | The most important reason in one sentence. Shortened to 255 characters. `null` shows as empty text while `health` is known. |
 | `findings` | list of texts | attribute of `reason` | Everything that stands out. |
 | `muted` | list of texts | attribute of `reason` | Known and deliberately ignored. |
 | `online` | boolean | `binary_sensor.<key>_online` | Whether the server answers. |

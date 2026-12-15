@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
+from yarl import URL
 
 from custom_components.homelab_status import client
 from custom_components.homelab_status.client import FetchError, fetch
@@ -78,8 +79,7 @@ async def test_refused(hass, server):
     error = await fails(hass, server, url=url)
     assert error.code == "cannot_connect"
     # This text is shown in the setup dialog.
-    port = url.split(":")[2].split("/")[0]
-    assert f"127.0.0.1:{port}" in str(error)
+    assert URL(url).authority in str(error)
     assert "object at" not in str(error)
 
 

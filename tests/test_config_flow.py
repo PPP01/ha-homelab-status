@@ -6,10 +6,15 @@ import pytest
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    get_schema_suggested_value,
+)
 
 from custom_components.homelab_status.config_flow import normalize_fingerprint
 from custom_components.homelab_status.const import DOMAIN
 
+from .helpers import settle
 from .tls import TOKEN
 
 HEX = "0123456789abcdef" * 4
@@ -23,7 +28,7 @@ def answers(server, **changes) -> dict:
 
 async def submit(hass, flow, data):
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], data)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await settle(hass)
     return result
 
 
@@ -185,8 +190,8 @@ async def test_reconfigure(hass, server, entry):
     form = await entry.start_reconfigure_flow(hass)
     assert form["step_id"] == "reconfigure"
     shown = {
-        str(key): (key.description or {}).get("suggested_value")
-        for key in form["data_schema"].schema
+        key: get_schema_suggested_value(form["data_schema"].schema, key)
+        for key in ("url", "fingerprint", "token")
     }
     assert shown == {"url": server.url, "fingerprint": HEX, "token": None}
     address = form["description_placeholders"]["webhook_url"]
@@ -222,7 +227,7 @@ async def test_reconfigure_error_changes_nothing(hass, server, entry):
 
 
 async def test_reconfigure_to_address_of_another_entry(hass, server, entry):
-    other = type(entry)(domain=DOMAIN, unique_id="https://b.test/x", data={})
+    other = MockConfigEntry(domain=DOMAIN, unique_id="https://b.test/x", data={})
     other.add_to_hass(hass)
     form = await entry.start_reconfigure_flow(hass)
     result = await submit(hass, form, answers(server, url="https://b.test/x"))

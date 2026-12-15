@@ -1,4 +1,5 @@
 #!/bin/sh
-# Everything CI runs, in one go.
+# Everything CI runs, in one go. Arguments go to pytest.
 cd "$(dirname "$0")" || exit 1
-.venv/bin/python -m pytest -q "$@" && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/lint-imports --no-logo --no-cache
+PATH="$PWD/.venv/bin:$PATH"
+ruff check . && ruff format --check . && lint-imports --no-logo --no-cache && python3 -m pytest -q "$@"

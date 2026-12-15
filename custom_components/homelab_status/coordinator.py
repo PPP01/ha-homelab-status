@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_TOKEN, CONF_URL
@@ -18,6 +20,17 @@ from .const import CONF_FINGERPRINT, DOMAIN, LOGGER, PUSH_COOLDOWN, UPDATE_INTER
 from .model import Snapshot
 
 type HomelabConfigEntry = ConfigEntry[HomelabCoordinator]
+
+
+async def async_fetch(hass: HomeAssistant, data: Mapping[str, Any]) -> Snapshot:
+    """Fetch with the data of a config entry, existing or about to be created."""
+    return await fetch(
+        async_get_clientsession(hass),
+        url=data[CONF_URL],
+        fingerprint=data[CONF_FINGERPRINT],
+        token=data[CONF_TOKEN],
+        now=dt_util.utcnow(),
+    )
 
 
 class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
@@ -42,15 +55,8 @@ class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
         self.hub_id = ""  # device ID, set before the platforms start
 
     async def _async_update_data(self) -> Snapshot:
-        data = self.config_entry.data
         try:
-            snapshot = await fetch(
-                async_get_clientsession(self.hass),
-                url=data[CONF_URL],
-                fingerprint=data.get(CONF_FINGERPRINT),
-                token=data[CONF_TOKEN],
-                now=dt_util.utcnow(),
-            )
+            snapshot = await async_fetch(self.hass, self.config_entry.data)
         except FetchError as err:
             changed = err.code != self.connection
             self.connection = err.code

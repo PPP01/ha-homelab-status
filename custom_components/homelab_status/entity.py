@@ -11,7 +11,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .catalog import FIELDS, Key, present
+from .catalog import FIELDS, Key, listed, present
 from .const import DOMAIN
 from .coordinator import HomelabCoordinator
 
@@ -70,14 +70,15 @@ class ServerEntity(HomelabEntity):
         """The server's part of the file; empty if it is gone."""
         return self.coordinator.data.servers.get(self.key.server, {})
 
+    @property
+    def available(self) -> bool:
+        """What is null is unknown, only what is gone is unavailable."""
+        there = listed(self.key, self.coordinator.data)
+        return super().available and there is not False
+
 
 class FieldEntity(ServerEntity):
     """Shows one field of a server."""
-
-    @property
-    def available(self) -> bool:
-        """A field that is null is unknown, a field that is gone unavailable."""
-        return super().available and FIELDS[self.key.kind] in self.server
 
     @property
     def value(self) -> Any:

@@ -47,8 +47,8 @@ class Key:
     @property
     def uid(self) -> str:
         """Stable across restarts; keeps `a-b` and `a_b` apart."""
-        parts = [self.server, self.kind]
-        return ":".join(parts if self.item is None else [*parts, self.item])
+        uid = f"{self.server}:{self.kind}"
+        return uid if self.item is None else f"{uid}:{self.item}"
 
     @classmethod
     def from_uid(cls, uid: str) -> Key:
@@ -66,12 +66,15 @@ def present(snapshot: Snapshot) -> set[Key]:
     return keys
 
 
-def held(key: Key, snapshot: Snapshot) -> bool:
-    """Whether the file cannot say if this entry still exists.
+def listed(key: Key, snapshot: Snapshot) -> bool | None:
+    """Whether the file has this entry; None if it cannot say.
 
     `null` instead of an object means the server did not answer. Its containers
     are unknown then, not gone.
     """
-    if key.kind not in GROUPS:
-        return False
-    return snapshot.servers.get(key.server, {}).get(GROUPS[key.kind], {}) is None
+    server = snapshot.servers.get(key.server, {})
+    # .get, because Home Assistant may remember kinds of an earlier version.
+    if key.item is None:
+        return FIELDS.get(key.kind) in server
+    group = server.get(GROUPS.get(key.kind), {})
+    return None if group is None else key.item in group

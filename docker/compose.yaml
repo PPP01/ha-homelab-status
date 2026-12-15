@@ -21,4 +21,5 @@ services:
     entrypoint: ["python3", "-u", "/serve_example.py", "/example.json"]
     volumes:
       - ./serve_example.py:/serve_example.py:ro
+      - ../tests/certificate.py:/certificate.py:ro
       - ../tests/fixtures/example.json:/example.json:ro

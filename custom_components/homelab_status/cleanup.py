@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from .catalog import Key, held, present
+from .catalog import Key, listed
 from .model import Snapshot
 
 KEEP = timedelta(hours=24)
@@ -25,7 +25,6 @@ class MissingTracker:
         if not snapshot.complete:
             # A failed query looks just like something that was removed.
             return set()
-        there = present(snapshot)
-        missing = {key for key in known - there if not held(key, snapshot)}
+        missing = {key for key in known if listed(key, snapshot) is False}
         self._since = {key: self._since.get(key, now) for key in missing}
         return {key for key, since in self._since.items() if now - since > KEEP}

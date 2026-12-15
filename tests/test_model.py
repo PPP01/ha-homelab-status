@@ -12,28 +12,21 @@ from custom_components.homelab_status.model import (
     parse,
 )
 
-NOW = datetime(2026, 12, 15, 17, 33, tzinfo=UTC)
+from . import helpers
+from .helpers import NOW
 
 
 def document(server: dict | None = None, **top) -> bytes:
     """A minimal valid file with one server, `host_a`."""
-    data = {
-        "version": 1,
-        "time": "2026-12-15T17:33:00Z",
-        "complete": True,
-        "alerts": [],
-        "servers": {"host_a": {"name": "Host A", **(server or {})}},
-    }
-    data.update(top)
-    return json.dumps(data).encode()
+    return helpers.document({"host_a": {"name": "Host A", **(server or {})}}, **top)
 
 
 def test_example(example):
     snapshot = parse(example)
     assert snapshot.time == NOW
     assert snapshot.complete is True
-    assert [alert.name for alert in snapshot.alerts] == ["ContainerDown"]
-    assert snapshot.alerts[0].since == datetime(2026, 12, 15, 17, 20, tzinfo=UTC)
+    assert [alert["name"] for alert in snapshot.alerts] == ["ContainerDown"]
+    assert snapshot.alerts[0]["since"] == datetime(2026, 12, 15, 17, 20, tzinfo=UTC)
     assert list(snapshot.servers) == ["docker_a", "host_a", "pi_a", "nas_a"]
     host = snapshot.servers["host_a"]
     assert host["cpu"] == 13
@@ -53,7 +46,7 @@ def test_alerts_can_be_unknown():
 def test_alert_without_server_or_severity():
     alert = {"name": "A", "text": "t", "since": "2026-12-15T17:00:00+01:00"}
     parsed = parse(document(alerts=[alert])).alerts[0]
-    assert (parsed.server, parsed.severity) == (None, None)
+    assert (parsed["server"], parsed["severity"]) == (None, None)
 
 
 def test_unknown_fields_ignored():
@@ -124,7 +117,7 @@ def test_other_version():
 @pytest.mark.parametrize("key", ["Host-A", "a__b", "_a", "a_", "", "ä"])
 def test_bad_server_key(key):
     with pytest.raises(FormatError, match="servers"):
-        parse(document(servers={key: {"name": "A"}}))
+        parse(helpers.document({key: {}}))
 
 
 @pytest.mark.parametrize("value", ["green", "yellow", "red", None])
