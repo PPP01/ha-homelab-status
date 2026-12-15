@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit deinem Server verbinden",
+        "description": "Home Assistant ruft die Statusdatei einmal ab, um die Verbindung zu prüfen.",
+        "data": {
+          "url": "Adresse der Statusdatei",
+          "fingerprint": "Fingerabdruck des Zertifikats",
+          "token": "Zugangstoken"
+        },
+        "data_description": {
+          "url": "Die vollständige HTTPS-Adresse samt Dateiname.",
+          "fingerprint": "SHA-256, nötig bei einem selbst ausgestellten Zertifikat. Lass das Feld leer, wenn eine öffentliche Stelle das Zertifikat ausgestellt hat.",
+          "token": "Home Assistant schickt es bei jedem Abruf mit."
+        }
+      },
+      "push": {
+        "title": "Änderungen sofort sehen",
+        "description": "Home Assistant ruft die Datei einmal pro Minute ab. Damit du Änderungen früher siehst, kann dein Server bei jeder Änderung eine leere POST-Anfrage an diese Adresse schicken:\n\n`{webhook_url}`\n\nBehalte die Adresse für dich. Sie funktioniert, sobald du diesen Dialog abschließt, und nur aus deinem lokalen Netz. Du findest sie später unter **Neu konfigurieren** wieder."
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Adresse, an die dein Server Änderungen meldet:\n\n`{webhook_url}`",
+        "data": {
+          "url": "Adresse der Statusdatei",
+          "fingerprint": "Fingerabdruck des Zertifikats",
+          "token": "Neues Zugangstoken"
+        },
+        "data_description": {
+          "url": "Die vollständige HTTPS-Adresse samt Dateiname.",
+          "fingerprint": "SHA-256, nötig bei einem selbst ausgestellten Zertifikat. Lass das Feld leer, wenn eine öffentliche Stelle das Zertifikat ausgestellt hat.",
+          "token": "Lass das Feld leer, um das bisherige Token zu behalten."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Datei ließ sich nicht abrufen: {detail}. Prüfe die Adresse und ob der Server läuft.",
+      "wrong_certificate": "Das Zertifikat des Servers passt nicht. Prüfe den Fingerabdruck. Das Token wurde nicht gesendet.",
+      "invalid_auth": "Der Server hat das Token abgelehnt. Prüfe das Zugangstoken.",
+      "invalid_data": "Die Datei entspricht nicht dem Format: {detail}.",
+      "stale": "Die Datei ist nicht aktuell: {detail}. Prüfe, ob dein Server sie noch schreibt und ob beide Uhren richtig gehen.",
+      "https_required": "Gib eine vollständige HTTPS-Adresse ohne Benutzernamen ein.",
+      "invalid_fingerprint": "Gib den SHA-256-Fingerabdruck mit 64 Hexadezimalziffern ein. Doppelpunkte sind erlaubt."
+    },
+    "abort": {
+      "already_configured": "Diese Adresse ist schon eingerichtet.",
+      "reconfigure_successful": "Die Verbindung wurde geändert."
+    }
+  }
+}

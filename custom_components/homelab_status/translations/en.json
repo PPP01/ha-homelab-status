@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to your server",
+        "description": "Home Assistant fetches the status file once to check the connection.",
+        "data": {
+          "url": "Address of the status file",
+          "fingerprint": "Certificate fingerprint",
+          "token": "Access token"
+        },
+        "data_description": {
+          "url": "The full HTTPS address, including the file name.",
+          "fingerprint": "SHA-256, needed for a self-signed certificate. Leave it empty if a public authority issued the certificate.",
+          "token": "Home Assistant sends it with every request."
+        }
+      },
+      "push": {
+        "title": "Get changes right away",
+        "description": "Home Assistant fetches the file once a minute. To see changes sooner, let your server send an empty POST request to this address whenever something changes:\n\n`{webhook_url}`\n\nKeep the address to yourself. It works after you finish this dialog, and only from your local network. You can find it again later under **Reconfigure**."
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Address for pushes from your server:\n\n`{webhook_url}`",
+        "data": {
+          "url": "Address of the status file",
+          "fingerprint": "Certificate fingerprint",
+          "token": "New access token"
+        },
+        "data_description": {
+          "url": "The full HTTPS address, including the file name.",
+          "fingerprint": "SHA-256, needed for a self-signed certificate. Leave it empty if a public authority issued the certificate.",
+          "token": "Leave it empty to keep the current token."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not fetch the file: {detail}. Check the address and whether the server is running.",
+      "wrong_certificate": "The server's certificate does not match. Check the fingerprint. The token was not sent.",
+      "invalid_auth": "The server refused the token. Check the access token.",
+      "invalid_data": "The file does not follow the format: {detail}.",
+      "stale": "The file is not up to date: {detail}. Check that your server still writes it and that both clocks are right.",
+      "https_required": "Enter a full HTTPS address without a user name.",
+      "invalid_fingerprint": "Enter the SHA-256 fingerprint with 64 hexadecimal digits. Colons are fine."
+    },
+    "abort": {
+      "already_configured": "This address is already set up.",
+      "reconfigure_successful": "The connection was changed."
+    }
+  }
+}
