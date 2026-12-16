@@ -19,6 +19,7 @@ VERSION = 1
 MAX_AGE = timedelta(seconds=180)
 MAX_AHEAD = timedelta(seconds=60)
 HEALTH = ("green", "yellow", "red")
+SEVERITIES = ("yellow", "red")
 
 # Server keys end up in entity IDs, which allow nothing else.
 _SERVER_KEY = re.compile(r"[a-z0-9]+(_[a-z0-9]+)*")
@@ -40,6 +41,7 @@ class Snapshot:
     complete: bool
     alerts: tuple[Mapping[str, Any], ...] | None
     servers: Mapping[str, Mapping[str, Any]]
+    accepts_acknowledgements: bool = False
 
 
 type _Check = Callable[[Any, str], Any]
@@ -83,10 +85,13 @@ def _texts(value: Any, path: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def _health(value: Any, path: str) -> str:
-    if value not in HEALTH:
-        raise FormatError(f"{path}: expected one of {', '.join(HEALTH)}")
-    return value
+def _one_of(allowed: tuple[str, ...]) -> _Check:
+    def check(value: Any, path: str) -> str:
+        if value not in allowed:
+            raise FormatError(f"{path}: expected one of {', '.join(allowed)}")
+        return value
+
+    return check
 
 
 def _object(value: Any, path: str) -> dict[str, Any]:
@@ -97,6 +102,15 @@ def _object(value: Any, path: str) -> dict[str, Any]:
 
 def _optional(check: _Check) -> _Check:
     return lambda value, path: None if value is None else check(value, path)
+
+
+def _list(check: _Check) -> _Check:
+    def check_all(value: Any, path: str) -> tuple[Any, ...]:
+        if not isinstance(value, list):
+            raise FormatError(f"{path}: expected a list")
+        return tuple(check(item, f"{path}.{i}") for i, item in enumerate(value))
+
+    return check_all
 
 
 def _items(check: _Check) -> _Check:
@@ -133,13 +147,22 @@ _ALERT = _record(
     text=_text,
     since=_time,
 )
+_ISSUE = _record(
+    id=_text,
+    severity=_one_of(SEVERITIES),
+    text=_text,
+    acknowledged=_flag,
+    acknowledged_at=_optional(_time),
+    planned_until=_optional(_time),
+)
 
 # Every field a server can have, besides `name`. All may be missing or null.
 SERVER_FIELDS: dict[str, _Check] = {
-    "health": _health,
+    "health": _one_of(HEALTH),
     "reason": _text,
     "findings": _texts,
     "muted": _texts,
+    "issues": _list(_ISSUE),
     "online": _flag,
     "cpu": _number,
     "memory": _number,
@@ -185,11 +208,7 @@ def _servers(value: Any) -> dict[str, dict[str, Any]]:
 
 
 def _alerts(value: Any) -> tuple[dict[str, Any], ...] | None:
-    if value is None:
-        return None
-    if not isinstance(value, list):
-        raise FormatError("alerts: expected a list or null")
-    return tuple(_ALERT(item, f"alerts.{i}") for i, item in enumerate(value))
+    return _optional(_list(_ALERT))(value, "alerts")
 
 
 def _no_constant(name: str) -> None:
@@ -215,6 +234,9 @@ def parse(raw: bytes) -> Snapshot:
         complete=_flag(data["complete"], "complete"),
         alerts=_alerts(data["alerts"]),
         servers=_servers(data["servers"]),
+        accepts_acknowledgements=_flag(
+            data.get("accepts_acknowledgements", False), "accepts_acknowledgements"
+        ),
     )
 
 

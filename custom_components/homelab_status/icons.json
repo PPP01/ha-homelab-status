@@ -1,0 +1,10 @@
+{
+  "services": {
+    "acknowledge": {
+      "service": "mdi:check"
+    },
+    "unacknowledge": {
+      "service": "mdi:undo"
+    }
+  }
+}

@@ -7,7 +7,7 @@ your monitoring ──writes──> status.json <──HTTPS, once a minute─�
        └────────────"something changed"─────webhook────────────────────┘
 ```
 
-The integration makes no judgements of its own. What counts as red, and why, is decided where the file is written. It only displays: nothing on your servers can be changed from here.
+The integration makes no judgements of its own. What counts as red, and why, is decided where the file is written. It displays, and it can pass on that you have seen an issue. Nothing else on your servers can be changed from here.
 
 ## What you need
 
@@ -68,6 +68,21 @@ Each server becomes a device. Which entities it has depends on the fields in the
 Entity IDs do not depend on the language of your installation, so dashboards can be shared.
 
 "Unknown" and "unavailable" mean different things: **unknown** is a value your monitoring could not determine, **unavailable** means there is no current file, or the entry is no longer in it.
+
+## Acknowledge issues
+
+If your monitoring supports it, you can mark an issue as read, as in Icinga. It stays visible, and your monitoring can stop notifying about it.
+
+```yaml
+action: homelab_status.acknowledge
+data:
+  server: docker_a
+  issue: restarts:radio   # leave it out for all open issues of the server
+```
+
+`homelab_status.unacknowledge` takes it back. The IDs are in the attribute `issues` of `sensor.<key>_reason`, together with the state of each issue. Only a signed-in administrator can call these actions; automations cannot, because an acknowledgement means that a person has seen the issue.
+
+How long it lasts is up to your monitoring. [The format](docs/format.md#acknowledgements) describes what it has to do.
 
 ## When there is no data
 

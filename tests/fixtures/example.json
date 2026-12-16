@@ -2,6 +2,7 @@
   "version": 1,
   "time": "2026-12-15T17:33:00Z",
   "complete": true,
+  "accepts_acknowledgements": true,
   "alerts": [
     {"name": "ContainerDown", "server": "docker_a", "severity": "critical", "text": "Container wiki on docker-a is not running", "since": "2026-12-15T17:20:00Z"}
   ],
@@ -12,6 +13,10 @@
       "reason": "wiki: alert ContainerDown is active (critical)",
       "findings": ["wiki: alert ContainerDown is active (critical)", "radio: 4 restarts", "Reboot pending"],
       "muted": ["/mnt/movies: check takes up to 2.5 s"],
+      "issues": [
+        {"id": "alert:ContainerDown_wiki", "severity": "red", "text": "wiki: alert ContainerDown is active (critical)", "acknowledged": false, "acknowledged_at": null, "planned_until": null},
+        {"id": "restarts:radio", "severity": "yellow", "text": "radio: 4 restarts", "acknowledged": true, "acknowledged_at": "2026-12-15T16:05:00Z", "planned_until": null}
+      ],
       "online": true,
       "cpu": 2, "memory": 36, "disk": 58, "disk_path": "/",
       "boot": "2026-12-08T11:25:00Z", "updates": 4, "reboot_required": true,
@@ -31,6 +36,7 @@
       "reason": null,
       "findings": [],
       "muted": [],
+      "issues": [],
       "online": true,
       "cpu": 13, "memory": 41, "disk": 14, "disk_path": "/",
       "boot": "2026-11-02T07:10:00Z", "updates": 26, "reboot_required": false,
@@ -49,6 +55,7 @@
       "reason": "not reachable",
       "findings": [],
       "muted": [],
+      "issues": [],
       "online": false,
       "cpu": null, "memory": null, "disk": null, "disk_path": null,
       "boot": null, "updates": null, "reboot_required": null,
@@ -63,6 +70,7 @@
       "reason": null,
       "findings": [],
       "muted": [],
+      "issues": [],
       "online": true
     }
   }

@@ -75,6 +75,8 @@ def test_format_names_every_field():
     text = (ROOT / "docs" / "format.md").read_text("utf-8")
     fields = {*SERVER_FIELDS, "version", "time", "complete", "alerts", "servers"}
     fields |= {"text", "since", "server", "severity"}
+    fields |= {"accepts_acknowledgements", "id", "acknowledged"}
+    fields |= {"acknowledged_at", "planned_until", "action"}
     fields |= {"running", "healthy", "image_update", "expected_off", "name"}
     assert not {field for field in fields if f"`{field}`" not in text}
 

@@ -141,5 +141,52 @@
         "name": "Evaluation complete"
       }
     }
+  },
+  "services": {
+    "acknowledge": {
+      "name": "Acknowledge issues",
+      "description": "Marks issues of a server as read. They stay visible, and your server can stop notifying about them.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "Key of the server in the status file, as in its entity IDs."
+        },
+        "issue": {
+          "name": "Issues",
+          "description": "IDs from the attribute issues of the reason sensor. Leave it empty for all open issues of the server."
+        }
+      }
+    },
+    "unacknowledge": {
+      "name": "Remove acknowledgement",
+      "description": "Marks issues of a server as open again.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "Key of the server in the status file, as in its entity IDs."
+        },
+        "issue": {
+          "name": "Issues",
+          "description": "IDs from the attribute issues of the reason sensor. Leave it empty for all acknowledged issues of the server."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "user_required": {
+      "message": "Only a signed-in person can acknowledge issues, not an automation."
+    },
+    "not_supported": {
+      "message": "Your server does not accept acknowledgements."
+    },
+    "server_not_found": {
+      "message": "There is no server {server} in the status file."
+    },
+    "issue_not_found": {
+      "message": "{server} no longer has this issue: {issue}."
+    },
+    "send_failed": {
+      "message": "Nothing was changed: {detail}. Try again."
+    }
   }
 }

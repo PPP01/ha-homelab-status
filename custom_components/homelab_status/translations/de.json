@@ -141,5 +141,52 @@
         "name": "Auswertung vollständig"
       }
     }
+  },
+  "services": {
+    "acknowledge": {
+      "name": "Meldungen bestätigen",
+      "description": "Markiert Meldungen eines Servers als gelesen. Sie bleiben sichtbar, und dein Server kann weitere Benachrichtigungen dazu zurückhalten.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "Schlüssel des Servers in der Statusdatei, wie in seinen Entitäts-IDs."
+        },
+        "issue": {
+          "name": "Meldungen",
+          "description": "IDs aus dem Attribut issues des Grund-Sensors. Leer lassen für alle offenen Meldungen des Servers."
+        }
+      }
+    },
+    "unacknowledge": {
+      "name": "Bestätigung aufheben",
+      "description": "Markiert Meldungen eines Servers wieder als offen.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "Schlüssel des Servers in der Statusdatei, wie in seinen Entitäts-IDs."
+        },
+        "issue": {
+          "name": "Meldungen",
+          "description": "IDs aus dem Attribut issues des Grund-Sensors. Leer lassen für alle bestätigten Meldungen des Servers."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "user_required": {
+      "message": "Bestätigen kann nur ein angemeldeter Mensch, keine Automation."
+    },
+    "not_supported": {
+      "message": "Dein Server nimmt keine Bestätigungen an."
+    },
+    "server_not_found": {
+      "message": "In der Statusdatei gibt es keinen Server {server}."
+    },
+    "issue_not_found": {
+      "message": "{server} hat diese Meldung nicht mehr: {issue}."
+    },
+    "send_failed": {
+      "message": "Es wurde nichts geändert: {detail}. Versuche es noch einmal."
+    }
   }
 }

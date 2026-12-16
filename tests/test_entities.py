@@ -86,6 +86,15 @@ async def test_example_states(hass, example_server, entry):
         assert found, entity_id
         assert found.state == state, entity_id
         assert attributes.items() <= found.attributes.items(), entity_id
+    issues = hass.states.get("sensor.docker_a_reason").attributes["issues"]
+    assert issues[1] == {
+        "id": "restarts:radio",
+        "severity": "yellow",
+        "text": "radio: 4 restarts",
+        "acknowledged": True,
+        "acknowledged_at": "2026-12-15T16:05:00+00:00",
+        "planned_until": None,
+    }
     alert = hass.states.get("sensor.homelab_status_alerts").attributes["alerts"][0]
     assert alert == {
         "name": "ContainerDown",
@@ -280,5 +289,5 @@ async def test_leftovers_from_before_a_restart(hass, server, entry, freezer):
 
 def test_unrecorded():
     """Long lists would fill the database."""
-    assert ReasonSensor._unrecorded_attributes == {"findings", "muted"}
+    assert ReasonSensor._unrecorded_attributes == {"findings", "muted", "issues"}
     assert AlertsSensor._unrecorded_attributes == {"alerts"}

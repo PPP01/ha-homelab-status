@@ -16,7 +16,7 @@ WEBHOOK_ID = "test-webhook-that-must-not-leak"
 
 
 class StatusServer:
-    """Serves /status.json and remembers what it was sent."""
+    """Serves /status.json, takes orders and remembers what it was sent."""
 
     def __init__(self, crt: Path, key: Path, fingerprint: str) -> None:
         self.fingerprint = fingerprint
@@ -27,11 +27,15 @@ class StatusServer:
         self.time: datetime | None = None  # None: always now
         self.tokens: list[str | None] = []
         self.elsewhere: list[str | None] = []
+        self.orders: dict[str, dict] = {}  # name of the file -> content
+        self.order_tokens: list[str | None] = []
+        self.order_status = 201
         self.open = asyncio.Event()
         self.open.set()
         app = web.Application()
         app.router.add_get("/status.json", self._answer)
         app.router.add_get("/elsewhere", self._elsewhere)
+        app.router.add_put("/acknowledge/{name}", self._order)
         self._server = TestServer(app, scheme="https")
         self._context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self._context.load_cert_chain(crt, key)
@@ -48,6 +52,12 @@ class StatusServer:
         return web.Response(
             status=self.status, body=body, content_type="application/json"
         )
+
+    async def _order(self, request: web.Request) -> web.Response:
+        self.order_tokens.append(request.headers.get("Authorization"))
+        if self.order_status < 300:
+            self.orders[request.match_info["name"]] = await request.json()
+        return web.Response(status=self.order_status)
 
     async def _elsewhere(self, request: web.Request) -> web.Response:
         self.elsewhere.append(request.headers.get("Authorization"))

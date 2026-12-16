@@ -1,9 +1,12 @@
-"""Fetch the file once over HTTPS."""
+"""Talk to the web server: fetch the file, and leave acknowledgements."""
 
 from __future__ import annotations
 
 from asyncio import timeout
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
+from uuid import uuid4
 
 from aiohttp import (
     ClientConnectorError,
@@ -13,6 +16,7 @@ from aiohttp import (
     Fingerprint,
     ServerFingerprintMismatch,
 )
+from yarl import URL
 
 from .model import FormatError, Snapshot, StaleError, check_fresh, parse
 
@@ -49,7 +53,7 @@ async def fetch(
     without one the usual certificate authorities decide. Either way the check
     happens before the token is sent.
     """
-    raw = await _read(session, url, fingerprint, token)
+    raw = await _request(session, "GET", url, fingerprint, token)
     try:
         snapshot = parse(raw)
         check_fresh(snapshot, now)
@@ -60,14 +64,36 @@ async def fetch(
     return snapshot
 
 
-async def _read(
-    session: ClientSession, url: str, fingerprint: str | None, token: str
+async def send(
+    session: ClientSession,
+    url: str,
+    fingerprint: str | None,
+    token: str,
+    order: Mapping[str, Any],
+) -> None:
+    """Leave an order next to the status file, or raise FetchError.
+
+    Every order gets a name of its own, so none can overwrite another.
+    """
+    target = URL(url).parent / "acknowledge" / uuid4().hex
+    await _request(session, "PUT", target, fingerprint, token, json=order)
+
+
+async def _request(
+    session: ClientSession,
+    method: str,
+    url: str | URL,
+    fingerprint: str | None,
+    token: str,
+    **content: Any,
 ) -> bytes:
     try:
         async with (
             timeout(TIMEOUT),
-            session.get(
+            session.request(
+                method,
                 url,
+                **content,
                 headers={"Authorization": f"Bearer {token}"},
                 ssl=Fingerprint(bytes.fromhex(fingerprint)) if fingerprint else True,
                 # A redirect could carry the token to somebody else.
@@ -78,7 +104,7 @@ async def _read(
                 raise FetchError(
                     "invalid_auth", f"the server refused the token ({response.status})"
                 )
-            if response.status != 200:
+            if not 200 <= response.status < 300:
                 raise FetchError(
                     "cannot_connect", f"the server answered with {response.status}"
                 )

@@ -20,7 +20,7 @@ example = json.loads(Path(sys.argv[1]).read_text("utf-8"))
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    """GET /status.json with the token, nothing else."""
+    """GET /status.json and PUT /acknowledge/<name>, only with the token."""
 
     def do_GET(self) -> None:
         if self.headers.get("Authorization") != f"Bearer {TOKEN}":
@@ -35,6 +35,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_PUT(self) -> None:
+        order = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.headers.get("Authorization") != f"Bearer {TOKEN}":
+            return self.send_error(401)
+        if not self.path.startswith("/acknowledge/"):
+            return self.send_error(404)
+        print(self.path, order)
+        done = order["action"] == "acknowledge"
+        for issue in example["servers"][order["server"]]["issues"]:
+            if issue["id"] in order["issues"]:
+                now = datetime.now(UTC).isoformat(timespec="seconds")
+                issue |= {
+                    "acknowledged": done,
+                    "acknowledged_at": now if done else None,
+                }
+        self.send_response(201)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
 
 crt, key, fingerprint = make_certificate(Path("/tmp"))

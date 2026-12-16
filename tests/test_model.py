@@ -153,3 +153,37 @@ def test_number_too_large_for_a_float(number):
 def test_nested_too_deep():
     with pytest.raises(FormatError):
         parse(b"[" * 200_000)
+
+
+ISSUE = {"id": "a:b", "severity": "red", "text": "x", "acknowledged": False}
+
+
+def test_issues():
+    (issue,) = helpers.snapshot({"a": {"issues": [ISSUE]}}).servers["a"]["issues"]
+    assert issue == ISSUE | {"acknowledged_at": None, "planned_until": None}
+    assert helpers.snapshot({"a": {"issues": None}}).servers["a"]["issues"] is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"id": None},
+        {"severity": "green"},
+        {"acknowledged": None},
+        {"acknowledged_at": "yesterday"},
+    ],
+)
+def test_invalid_issue(change):
+    (field,) = change
+    with pytest.raises(FormatError, match=rf"servers\.a\.issues\.0\.{field}"):
+        helpers.snapshot({"a": {"issues": [ISSUE | change]}})
+
+
+def test_accepts_acknowledgements():
+    """A file from before this field existed means no."""
+    assert helpers.snapshot().accepts_acknowledgements is False
+    assert (
+        helpers.snapshot(accepts_acknowledgements=True).accepts_acknowledgements is True
+    )
+    with pytest.raises(FormatError, match="accepts_acknowledgements"):
+        helpers.snapshot(accepts_acknowledgements=None)

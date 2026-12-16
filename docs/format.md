@@ -48,7 +48,7 @@ Three rules apply everywhere:
 
 ## Top level
 
-Every field is required.
+Every field but the last is required.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -57,6 +57,7 @@ Every field is required.
 | `complete` | boolean | `false` if a source could not be asked, so something may be missing from the file. While it is `false`, the integration deletes nothing. |
 | `alerts` | list or `null` | All active alerts. Empty if there are none, `null` if unknown. |
 | `servers` | object | The servers by key. |
+| `accepts_acknowledgements` | boolean | `true` if the server takes [acknowledgements](#acknowledgements). Missing means `false`. |
 
 Times follow ISO 8601 and need a time zone, such as `2026-12-15T17:33:00Z`.
 
@@ -82,6 +83,7 @@ Only `name` (text) is required. Everything else may be missing or `null`.
 | `reason` | text | `sensor.<key>_reason` | The most important reason in one sentence. Shortened to 255 characters. `null` shows as empty text while `health` is known. |
 | `findings` | list of texts | attribute of `reason` | Everything that stands out. |
 | `muted` | list of texts | attribute of `reason` | Known and deliberately ignored. |
+| `issues` | list | attribute of `reason` | What is wrong, one by one, see below. |
 | `online` | boolean | `binary_sensor.<key>_online` | Whether the server answers. |
 | `cpu` | number | `sensor.<key>_cpu` | Percent. |
 | `memory` | number | `sensor.<key>_memory` | Percent. |
@@ -107,6 +109,21 @@ Only `name` (text) is required. Everything else may be missing or `null`.
 
 Write `null` instead of the whole object when a server does not answer: its containers are unknown then, not gone.
 
+### Issues
+
+`findings` is for reading, `issues` is for acting: each one has an ID and can be [acknowledged](#acknowledgements). Put the open ones first.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | text, required | Stays the same as long as it is the same issue, and is unique within the server. |
+| `severity` | text, required | `red` or `yellow`. |
+| `text` | text, required | What is wrong. |
+| `acknowledged` | boolean, required | Somebody has seen it, or it is planned. |
+| `acknowledged_at` | time or `null` | When somebody acknowledged it. |
+| `planned_until` | time or `null` | End of the planned maintenance that explains it. |
+
+An acknowledged issue stays in the list, and `health` stays what it is.
+
 ### Containers
 
 All of them boolean, and all may be missing or `null`.
@@ -121,6 +138,20 @@ All of them boolean, and all may be missing or `null`.
 ### Guests
 
 Virtual machines and containers of a hypervisor. The key is their number, which stays the same when a guest is renamed. `name` (text) is required, `running` and `expected_off` work as they do for containers.
+
+## Acknowledgements
+
+Optional. With `accepts_acknowledgements` set to `true`, the actions `homelab_status.acknowledge` and `homelab_status.unacknowledge` send an order to your web server. It is a `PUT` request to the folder `acknowledge` next to the status file, with the same token and a random name of 32 hexadecimal digits:
+
+```text
+PUT https://192.0.2.20:8443/acknowledge/3f2b8c1d5e6f47a0b9c8d7e6f5a4b3c2
+
+{"action": "acknowledge", "server": "docker_a", "issues": ["restarts:radio"]}
+```
+
+`action` is `acknowledge` or `unacknowledge`. Any answer from 200 to 299 means the order has arrived; a web server that stores the file is enough. Whoever writes the status file then reads the orders, deletes them, and decides how long an acknowledgement lasts and whether it silences notifications. The integration shows the result with the next status file, so write one and push right after an order arrives.
+
+Treat the content as input from outside: ignore servers and issues you do not know.
 
 ## When something disappears
 

@@ -5,10 +5,11 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 from homeassistant.helpers.translation import recursive_flatten
 
 import custom_components.homelab_status as integration
-from custom_components.homelab_status import binary_sensor, client, sensor
+from custom_components.homelab_status import binary_sensor, client, sensor, services
 from custom_components.homelab_status.catalog import GROUPS
 from custom_components.homelab_status.model import HEALTH
 
@@ -63,3 +64,18 @@ def test_every_entity_has_a_name(language):
         assert "{name}" in entity["binary_sensor"][group]["name"]
     assert entity["sensor"]["health"]["state"].keys() == set(HEALTH)
     assert entity["sensor"]["connection"]["state"].keys() == CODES | {"ok"}
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_every_action_has_texts(language):
+    texts = load(language)
+    described = yaml.safe_load((FOLDER / "services.yaml").read_text("utf-8"))
+    icons = json.loads((FOLDER / "icons.json").read_text("utf-8"))
+    actions = {services.ACKNOWLEDGE, services.UNACKNOWLEDGE}
+    assert texts["services"].keys() == described.keys() == actions
+    assert icons["services"].keys() == actions
+    for name, action in described.items():
+        assert texts["services"][name]["fields"].keys() == action["fields"].keys()
+    source = (FOLDER / "services.py").read_text("utf-8")
+    keys = set(re.findall(r'translation_key="(\w+)"', source))
+    assert texts["exceptions"].keys() == keys

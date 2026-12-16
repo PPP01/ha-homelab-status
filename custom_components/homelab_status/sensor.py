@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
@@ -27,6 +27,19 @@ from .client import CODES
 from .coordinator import HomelabConfigEntry, HomelabCoordinator
 from .entity import FieldEntity, HubEntity, add_as_they_appear
 from .model import HEALTH
+
+
+def _plain(items: Iterable[Mapping[str, Any]] | None) -> list[dict[str, Any]] | None:
+    """Attributes have to survive JSON, so times become text."""
+    if items is None:
+        return None
+    return [
+        {
+            name: value.isoformat() if isinstance(value, datetime) else value
+            for name, value in item.items()
+        }
+        for item in items
+    ]
 
 
 def _percent(kind: str) -> SensorEntityDescription:
@@ -69,7 +82,7 @@ PLATFORM_KINDS = DESCRIPTIONS.keys()
 
 # Attribute -> field of the server
 DETAILS = {
-    "reason": {"findings": "findings", "muted": "muted"},
+    "reason": {"findings": "findings", "muted": "muted", "issues": "issues"},
     "disk": {"path": "disk_path"},
     "storage": {"storage_name": "storage_name"},
     "mounts": {"total": "mounts_total", "missing": "mounts_missing"},
@@ -121,7 +134,13 @@ class ServerSensor(FieldEntity, SensorEntity):
 class ReasonSensor(ServerSensor):
     """Why the health is not green."""
 
-    _unrecorded_attributes = frozenset({"findings", "muted"})
+    _unrecorded_attributes = frozenset({"findings", "muted", "issues"})
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, Any]:
+        """The lists, and each issue with what is needed to acknowledge it."""
+        attributes = super().extra_state_attributes
+        return {**attributes, "issues": _plain(attributes["issues"])}
 
     @property
     def native_value(self) -> str | None:
@@ -147,14 +166,7 @@ class AlertsSensor(HubEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:
         """The alerts themselves."""
-        alerts = self.coordinator.data.alerts
-        if alerts is None:
-            return {"alerts": None}
-        return {
-            "alerts": [
-                {**alert, "since": alert["since"].isoformat()} for alert in alerts
-            ]
-        }
+        return {"alerts": _plain(self.coordinator.data.alerts)}
 
 
 class EvaluatedSensor(HubEntity, SensorEntity):

@@ -1,0 +1,16 @@
+acknowledge:
+  fields:
+    server: &server
+      required: true
+      example: docker_a
+      selector:
+        text:
+    issue: &issue
+      example: restarts:radio
+      selector:
+        text:
+          multiple: true
+unacknowledge:
+  fields:
+    server: *server
+    issue: *issue

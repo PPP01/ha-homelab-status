@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .catalog import Key
-from .client import FetchError, fetch
+from .client import FetchError, fetch, send
 from .const import CONF_FINGERPRINT, DOMAIN, LOGGER, PUSH_COOLDOWN, UPDATE_INTERVAL
 from .model import Snapshot
 
@@ -68,6 +68,17 @@ class HomelabCoordinator(DataUpdateCoordinator[Snapshot]):
             raise UpdateFailed(str(err)) from err
         self.connection = "ok"
         return snapshot
+
+    async def async_send(self, order: Mapping[str, Any]) -> None:
+        """Leave an order for the server. Its next evaluation shows the result."""
+        data = self.config_entry.data
+        await send(
+            async_get_clientsession(self.hass),
+            url=data[CONF_URL],
+            fingerprint=data[CONF_FINGERPRINT],
+            token=data[CONF_TOKEN],
+            order=order,
+        )
 
     @callback
     def handle_push(self) -> None:
