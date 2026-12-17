@@ -46,7 +46,11 @@ def devices(hass, entry) -> dict[str, dr.DeviceEntry]:
 async def test_example_states(hass, example_server, entry):
     await load(hass, entry)
     for entity_id, state, attributes in (
-        ("sensor.docker_a_health", "red", {"options": ["green", "yellow", "red"]}),
+        (
+            "sensor.docker_a_health",
+            "red",
+            {"options": ["green", "fading", "yellow", "red"]},
+        ),
         ("sensor.host_a_cpu", "13", {"state_class": "measurement"}),
         ("sensor.host_a_cpu", "13", {"unit_of_measurement": "%"}),
         ("sensor.host_a_disk", "14", {"path": "/"}),
@@ -94,6 +98,7 @@ async def test_example_states(hass, example_server, entry):
         "acknowledged": True,
         "acknowledged_at": "2026-12-15T16:05:00+00:00",
         "planned_until": None,
+        "clears_at": None,
     }
     alert = hass.states.get("sensor.homelab_status_alerts").attributes["alerts"][0]
     assert alert == {
@@ -105,13 +110,35 @@ async def test_example_states(hass, example_server, entry):
     }
 
 
+async def test_clears_at_sensor(hass, example_server, entry):
+    await load(hass, entry)
+    fading = hass.states.get("sensor.wiki_b_health")
+    assert fading.state == "fading"
+    clears = hass.states.get("sensor.wiki_b_clears_at")
+    assert clears.state == "2026-12-16T05:33:00+00:00"
+    assert clears.attributes["device_class"] == "timestamp"
+    issues = hass.states.get("sensor.wiki_b_reason").attributes["issues"]
+    assert [issue["clears_at"] for issue in issues] == [
+        "2026-12-16T03:33:00+00:00",
+        "2026-12-16T05:33:00+00:00",
+    ]
+    assert hass.states.get("sensor.docker_a_clears_at").state == STATE_UNKNOWN
+
+
 async def test_names_and_devices(hass, example_server, entry):
     await load(hass, entry)
     assert hass.states.get("sensor.host_a_cpu").name == "Host A CPU"
     guest = hass.states.get("binary_sensor.host_a_guest_docker_a")
     assert guest.name == "Host A Guest docker-a"
     found = devices(hass, entry)
-    assert found.keys() == {"Homelab Status", "Docker A", "Host A", "Pi A", "NAS A"}
+    assert found.keys() == {
+        "Homelab Status",
+        "Docker A",
+        "Host A",
+        "Pi A",
+        "NAS A",
+        "Wiki B",
+    }
     hub = found.pop("Homelab Status")
     assert hub.entry_type is dr.DeviceEntryType.SERVICE
     assert {device.via_device_id for device in found.values()} == {hub.id}
@@ -151,7 +178,7 @@ async def test_null_is_unknown(hass, example_server, entry):
     states = {
         s.entity_id: s.state for s in hass.states.async_all() if ".pi_a_" in s.entity_id
     }
-    assert len(states) == 11
+    assert len(states) == 12
     assert states == dict.fromkeys(states, STATE_UNKNOWN) | known
 
 

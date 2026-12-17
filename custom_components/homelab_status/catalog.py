@@ -10,6 +10,7 @@ from .model import Snapshot
 # as disk_path for disk.
 FIELDS: dict[str, str] = {
     "health": "health",
+    "clears_at": "clears_at",
     "reason": "reason",
     "online": "online",
     "cpu": "cpu",

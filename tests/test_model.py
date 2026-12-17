@@ -27,7 +27,7 @@ def test_example(example):
     assert snapshot.complete is True
     assert [alert["name"] for alert in snapshot.alerts] == ["ContainerDown"]
     assert snapshot.alerts[0]["since"] == datetime(2026, 12, 15, 17, 20, tzinfo=UTC)
-    assert list(snapshot.servers) == ["docker_a", "host_a", "pi_a", "nas_a"]
+    assert list(snapshot.servers) == ["docker_a", "host_a", "pi_a", "wiki_b", "nas_a"]
     host = snapshot.servers["host_a"]
     assert host["cpu"] == 13
     assert host["boot"] == datetime(2026, 11, 2, 7, 10, tzinfo=UTC)
@@ -109,9 +109,10 @@ def test_number_must_be_finite():
         parse(document().replace(b'"Host A"', b'"Host A", "cpu": NaN'))
 
 
-def test_other_version():
-    with pytest.raises(FormatError, match="version"):
-        parse(document(version=2))
+@pytest.mark.parametrize("version", [1, 3, None])
+def test_other_version(version):
+    with pytest.raises(FormatError, match="version: expected 2"):
+        parse(document(version=version))
 
 
 @pytest.mark.parametrize("key", ["Host-A", "a__b", "_a", "a_", "", "ä"])
@@ -120,14 +121,39 @@ def test_bad_server_key(key):
         parse(helpers.document({key: {}}))
 
 
-@pytest.mark.parametrize("value", ["green", "yellow", "red", None])
+@pytest.mark.parametrize("value", ["green", "fading", "yellow", "red", None])
 def test_health_values(value):
     assert parse(document({"health": value})).servers["host_a"]["health"] == value
 
 
-def test_health_unknown_word():
+@pytest.mark.parametrize("word", ["blue", "pale"])
+def test_health_unknown_word(word):
     with pytest.raises(FormatError, match=r"servers\.host_a\.health"):
-        parse(document({"health": "blue"}))
+        parse(document({"health": word}))
+
+
+def test_clears_at():
+    server = {"health": "fading", "clears_at": "2026-12-16T05:33:00Z"}
+    issue = ISSUE | {"clears_at": "2026-12-16T03:33:00Z"}
+    parsed = parse(document(server | {"issues": [issue]}))
+    host = parsed.servers["host_a"]
+    assert host["clears_at"] == datetime(2026, 12, 16, 5, 33, tzinfo=UTC)
+    assert host["issues"][0]["clears_at"] == datetime(2026, 12, 16, 3, 33, tzinfo=UTC)
+    null = parse(document({"clears_at": None, "issues": [ISSUE]}))
+    assert null.servers["host_a"]["clears_at"] is None
+    assert null.servers["host_a"]["issues"][0]["clears_at"] is None
+
+
+@pytest.mark.parametrize("where", ["server", "issue"])
+def test_clears_at_must_be_a_time(where):
+    if where == "server":
+        server = {"clears_at": "tomorrow"}
+        path = r"servers\.host_a\.clears_at"
+    else:
+        server = {"issues": [ISSUE | {"clears_at": "tomorrow"}]}
+        path = r"servers\.host_a\.issues\.0\.clears_at"
+    with pytest.raises(FormatError, match=path):
+        parse(document(server))
 
 
 @pytest.mark.parametrize("seconds", [0, 180, -60])
@@ -160,7 +186,11 @@ ISSUE = {"id": "a:b", "severity": "red", "text": "x", "acknowledged": False}
 
 def test_issues():
     (issue,) = helpers.snapshot({"a": {"issues": [ISSUE]}}).servers["a"]["issues"]
-    assert issue == ISSUE | {"acknowledged_at": None, "planned_until": None}
+    assert issue == ISSUE | {
+        "acknowledged_at": None,
+        "planned_until": None,
+        "clears_at": None,
+    }
     assert helpers.snapshot({"a": {"issues": None}}).servers["a"]["issues"] is None
 
 

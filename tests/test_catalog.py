@@ -10,6 +10,7 @@ def test_present_example(example):
     keys = present(parse(example))
     assert {key for key in keys if key.server == "nas_a"} == {
         Key("nas_a", "health"),
+        Key("nas_a", "clears_at"),
         Key("nas_a", "reason"),
         Key("nas_a", "online"),
     }
@@ -25,6 +26,7 @@ def test_present_example(example):
     }
     assert {key.kind for key in keys if key.server == "host_a" and not key.item} == {
         "health",
+        "clears_at",
         "reason",
         "online",
         "cpu",

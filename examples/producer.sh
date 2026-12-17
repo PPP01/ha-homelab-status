@@ -32,7 +32,7 @@ jq -n --arg key "$key" --arg name "$NAME" --arg path "$DISK" --argjson limit "$D
     def number: if . == "" then null else tonumber end;
     ($disk | number) as $disk
     | {
-        version: 1,
+        version: 2,
         time: (now | todate),
         complete: true,
         alerts: [],

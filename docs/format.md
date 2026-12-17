@@ -1,4 +1,4 @@
-# The status file, version 1
+# The status file, version 2
 
 One JSON file describes all servers. Whoever writes it decides what is healthy and why; the integration only shows the result.
 
@@ -10,7 +10,7 @@ Three rules apply everywhere:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "time": "2026-12-15T17:33:00Z",
   "complete": true,
   "alerts": [
@@ -52,7 +52,7 @@ Every field but the last is required.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `version` | number | Always `1`. |
+| `version` | number | Always `2`. A file with another version is refused. |
 | `time` | time | When the file was written. If it is more than 180 seconds old, or more than 60 seconds ahead of Home Assistant's clock, all values become unavailable. |
 | `complete` | boolean | `false` if a source could not be asked, so something may be missing from the file. While it is `false`, the integration deletes nothing. |
 | `alerts` | list or `null` | All active alerts. Empty if there are none, `null` if unknown. |
@@ -79,7 +79,8 @@ Only `name` (text) is required. Everything else may be missing or `null`.
 
 | Field | Type | Entity | Meaning |
 |---|---|---|---|
-| `health` | text | `sensor.<key>_health` | `green`, `yellow` or `red`. |
+| `health` | text | `sensor.<key>_health` | `green`, `fading`, `yellow` or `red`. `fading` is between green and yellow: every yellow finding clears by itself. |
+| `clears_at` | time | `sensor.<key>_clears_at` | When the last of them clears. Only meaningful while `health` is `fading`; otherwise write `null`. |
 | `reason` | text | `sensor.<key>_reason` | The most important reason in one sentence. Shortened to 255 characters. `null` shows as empty text while `health` is known. |
 | `findings` | list of texts | attribute of `reason` | Everything that stands out. |
 | `muted` | list of texts | attribute of `reason` | Known and deliberately ignored. |
@@ -121,6 +122,7 @@ Write `null` instead of the whole object when a server does not answer: its cont
 | `acknowledged` | boolean, required | Somebody has seen it, or it is planned. |
 | `acknowledged_at` | time or `null` | When somebody acknowledged it. |
 | `planned_until` | time or `null` | End of the planned maintenance that explains it. |
+| `clears_at` | time or `null` | When the issue clears by itself, if it does. |
 
 An acknowledged issue stays in the list, and `health` stays what it is.
 

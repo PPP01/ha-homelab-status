@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-17
+
+- Reads format version 2 only; a version 1 file is refused. See `docs/format.md`
+- When upgrading, update the integration first and the producer of the file second; the data is unavailable in between
+- Adds the health value `fading`: the server has only yellow findings and every one of them clears by itself
+- Adds the sensor `clears_at` for the time the last of them clears, and `clears_at` for each issue in the attribute `issues` of the reason sensor
+
 ## 0.2.0 — 2026-12-16
 
 - Shows each issue with its ID and whether it is acknowledged, in the attribute `issues` of the reason sensor

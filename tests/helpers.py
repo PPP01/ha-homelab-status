@@ -13,7 +13,7 @@ NOW = datetime(2026, 12, 15, 17, 33, tzinfo=UTC)
 def document(servers: dict | None = None, *, time: datetime = NOW, **top) -> bytes:
     """A valid file; every server gets a name."""
     data = {
-        "version": 1,
+        "version": 2,
         "time": time.isoformat(),
         "complete": True,
         "alerts": [],

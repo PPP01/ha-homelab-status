@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-VERSION = 1
+VERSION = 2
 MAX_AGE = timedelta(seconds=180)
 MAX_AHEAD = timedelta(seconds=60)
-HEALTH = ("green", "yellow", "red")
+HEALTH = ("green", "fading", "yellow", "red")
 SEVERITIES = ("yellow", "red")
 
 # Server keys end up in entity IDs, which allow nothing else.
@@ -154,11 +154,13 @@ _ISSUE = _record(
     acknowledged=_flag,
     acknowledged_at=_optional(_time),
     planned_until=_optional(_time),
+    clears_at=_optional(_time),
 )
 
 # Every field a server can have, besides `name`. All may be missing or null.
 SERVER_FIELDS: dict[str, _Check] = {
     "health": _one_of(HEALTH),
+    "clears_at": _time,
     "reason": _text,
     "findings": _texts,
     "muted": _texts,

@@ -54,9 +54,13 @@
         "name": "Zustand",
         "state": {
           "green": "Grün",
+          "fading": "Klingt ab",
           "yellow": "Gelb",
           "red": "Rot"
         }
+      },
+      "clears_at": {
+        "name": "Vorbei ab"
       },
       "reason": {
         "name": "Grund"

@@ -60,6 +60,7 @@ DESCRIPTIONS = {
         SensorEntityDescription(
             key="health", device_class=SensorDeviceClass.ENUM, options=list(HEALTH)
         ),
+        _time("clears_at"),
         SensorEntityDescription(key="reason"),
         _percent("cpu"),
         _percent("memory"),

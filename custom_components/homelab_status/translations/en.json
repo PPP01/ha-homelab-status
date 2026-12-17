@@ -54,9 +54,13 @@
         "name": "Health",
         "state": {
           "green": "Green",
+          "fading": "Fading",
           "yellow": "Yellow",
           "red": "Red"
         }
+      },
+      "clears_at": {
+        "name": "Clears at"
       },
       "reason": {
         "name": "Reason"

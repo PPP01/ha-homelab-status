@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "time": "2026-12-15T17:33:00Z",
   "complete": true,
   "accepts_acknowledgements": true,
@@ -10,12 +10,13 @@
     "docker_a": {
       "name": "Docker A",
       "health": "red",
+      "clears_at": null,
       "reason": "wiki: alert ContainerDown is active (critical)",
       "findings": ["wiki: alert ContainerDown is active (critical)", "radio: 4 restarts", "Reboot pending"],
       "muted": ["/mnt/movies: check takes up to 2.5 s"],
       "issues": [
-        {"id": "alert:ContainerDown_wiki", "severity": "red", "text": "wiki: alert ContainerDown is active (critical)", "acknowledged": false, "acknowledged_at": null, "planned_until": null},
-        {"id": "restarts:radio", "severity": "yellow", "text": "radio: 4 restarts", "acknowledged": true, "acknowledged_at": "2026-12-15T16:05:00Z", "planned_until": null}
+        {"id": "alert:ContainerDown_wiki", "severity": "red", "text": "wiki: alert ContainerDown is active (critical)", "acknowledged": false, "acknowledged_at": null, "planned_until": null, "clears_at": null},
+        {"id": "restarts:radio", "severity": "yellow", "text": "radio: 4 restarts", "acknowledged": true, "acknowledged_at": "2026-12-15T16:05:00Z", "planned_until": null, "clears_at": null}
       ],
       "online": true,
       "cpu": 2, "memory": 36, "disk": 58, "disk_path": "/",
@@ -33,6 +34,7 @@
     "host_a": {
       "name": "Host A",
       "health": "green",
+      "clears_at": null,
       "reason": null,
       "findings": [],
       "muted": [],
@@ -52,6 +54,7 @@
     "pi_a": {
       "name": "Pi A",
       "health": null,
+      "clears_at": null,
       "reason": "not reachable",
       "findings": [],
       "muted": [],
@@ -64,9 +67,23 @@
       "undervoltage": null,
       "services": null
     },
+    "wiki_b": {
+      "name": "Wiki B",
+      "health": "fading",
+      "clears_at": "2026-12-16T05:33:00Z",
+      "reason": "availability 99.85 %",
+      "findings": ["availability 99.85 %", "alert LinkDown fired once in the period"],
+      "muted": [],
+      "issues": [
+        {"id": "reachability:Wiki", "severity": "yellow", "text": "availability 99.85 %", "acknowledged": false, "acknowledged_at": null, "planned_until": null, "clears_at": "2026-12-16T03:33:00Z"},
+        {"id": "alert:LinkDown_x", "severity": "yellow", "text": "alert LinkDown fired once in the period", "acknowledged": false, "acknowledged_at": null, "planned_until": null, "clears_at": "2026-12-16T05:33:00Z"}
+      ],
+      "online": true
+    },
     "nas_a": {
       "name": "NAS A",
       "health": "green",
+      "clears_at": null,
       "reason": null,
       "findings": [],
       "muted": [],
